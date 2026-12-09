@@ -1,4 +1,5 @@
 const stickerRouter = require('./sticker/converter')
+const animadoRouter = require('./animado')
 
 const WebSocket = require("ws");
 const express = require("express");
@@ -20,6 +21,7 @@ app.use(cors()); // Permite que HTML externo pueda usar la API
 app.use(express.json());
 app.use(express.static("public")); // Si quieres servir chat.html desde Replit 
 app.use('/sticker', stickerRouter)
+app.use('/textoanimado', animadoRouter)
 
 // ----------------------
 // 🔹 Crear WebSockets sin asignar path al constructor
