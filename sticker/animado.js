@@ -159,20 +159,26 @@ async function crearAnimacion(textos) {
 // GET /textoanimado/:texto
 // ======================================================
 
-router.get('/:texto', async (req, res) => {
+
+router.get(/.*/, async (req, res) => {
 
   try {
 
-    const texto = req.params.texto
+    // Obtener todos los segmentos de la URL
+    const partes = req.path
+      .split('/')
+      .filter(Boolean)
 
-    const textos = texto.split('/')
+    // Decodificar cada texto individualmente
+    const textos = partes.map(texto => decodeURIComponent(texto))
 
-    if (!texto.trim()) {
+    if (!textos.length || !textos.some(t => t.trim())) {
       return res.status(400).json({
         error: 'Debes proporcionar un texto.'
       })
     }
 
+    // Generar animación
     const video = await crearAnimacion(textos)
 
     res.set({
@@ -194,7 +200,7 @@ router.get('/:texto', async (req, res) => {
 
   }
 
-})
+}) 
 
 module.exports = router
     
