@@ -320,6 +320,7 @@ function runFFmpeg(args) {
 // GENERAR ANIMACIÓN
 // ======================================================
 
+
 async function crearAnimacion(textos) {
   const escenas = textos.filter(t => t.trim())
 
@@ -330,13 +331,6 @@ async function crearAnimacion(textos) {
   if (escenas.length > 30) {
     throw new Error('Máximo 30 escenas permitidas.')
   }
-
-  const fonts = [
-    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-    '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
-    '/usr/share/fonts/TTF/DejaVuSans.ttf',
-    '/system/fonts/Roboto-Regular.ttf'
-  ]
 
   const font = FONT_PATH
 
@@ -350,8 +344,6 @@ async function crearAnimacion(textos) {
 
   try {
     const output = path.join(dir, 'animacion.mp4')
-
-    const filtros = []
     const argumentos = [
       '-hide_banner',
       '-loglevel', 'error',
@@ -361,12 +353,19 @@ async function crearAnimacion(textos) {
       `color=c=white:s=${WIDTH}x${HEIGHT}:r=${FPS}:d=${escenas.length * DURACION}`
     ]
 
+    const filtrosTexto = []
+    const filtrosEmoji = []
+
     let indiceEmoji = 1
     let indiceTexto = 0
 
-    // ==================================================
-    // PROCESAR CADA ESCENA
-    // ==================================================
+    const escape = value => value
+      .replace(/\\/g, '\\\\\\\\')
+      .replace(/:/g, '\\:')
+      .replace(/'/g, "\\'")
+      .replace(/,/g, '\\,')
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]')
 
     for (let i = 0; i < escenas.length; i++) {
       const ajustado = adaptarTexto(escenas[i])
@@ -375,10 +374,6 @@ async function crearAnimacion(textos) {
       const fin = inicio + DURACION
 
       const inicioY = (HEIGHT - ajustado.altoTotal) / 2
-
-      // ==================================================
-      // PROCESAR CADA LÍNEA
-      // ==================================================
 
       for (let j = 0; j < ajustado.lineas.length; j++) {
         const linea = ajustado.lineas[j]
@@ -395,7 +390,6 @@ async function crearAnimacion(textos) {
           j * ajustado.altoLinea +
           (ajustado.altoLinea - ajustado.fontSize) / 2
 
-        // Agrupar texto consecutivo
         let textoActual = ''
         let inicioTexto = x
 
@@ -409,15 +403,7 @@ async function crearAnimacion(textos) {
 
           await fs.writeFile(archivo, textoActual, 'utf8')
 
-          const escape = value => value
-            .replace(/\\/g, '\\\\\\\\')
-            .replace(/:/g, '\\:')
-            .replace(/'/g, "\\'")
-            .replace(/,/g, '\\,')
-            .replace(/\[/g, '\\[')
-            .replace(/\]/g, '\\]')
-
-          filtros.push(
+          filtrosTexto.push(
             `drawtext=fontfile='${escape(font)}':` +
             `textfile='${escape(archivo)}':` +
             `expansion=none:` +
@@ -431,10 +417,6 @@ async function crearAnimacion(textos) {
 
           textoActual = ''
         }
-
-        // ==============================================
-        // COLOCAR TEXTO Y EMOJIS
-        // ==============================================
 
         for (const token of linea) {
           if (token.tipo === 'emoji') {
@@ -460,25 +442,16 @@ async function crearAnimacion(textos) {
               '-i', token.archivo
             )
 
-            filtros.push(
-  `[${entrada}:v]scale=${tamanoEmoji}:${tamanoEmoji},` +
-  `format=rgba[emoji${entrada}]`
-)
-
-            filtros.push(
-              `[${filtros.length ? 'video' + (entrada - 1) : '0:v'}]` +
-              `[emoji${entrada}]overlay=${emojiX}:${emojiY}:` +
-              `eof_action=pass:enable='gte(t,${inicio})*lt(t,${fin})'` +
-              `[video${entrada}]`
-            )
+            filtrosEmoji.push({
+              entrada,
+              x: emojiX,
+              y: emojiY,
+              inicio,
+              fin,
+              tamanoEmoji
+            })
 
             x += token.ancho
-
-            if (entrada === 1) {
-              // La primera entrada de video se prepara antes
-              // de aplicar el siguiente filtro.
-            }
-
             continue
           }
 
@@ -495,65 +468,54 @@ async function crearAnimacion(textos) {
     }
 
     // ==================================================
-    // CONSTRUIR CADENA DE FILTROS
+    // CONSTRUIR FILTER_COMPLEX
     // ==================================================
 
-    const filtrosTexto = []
-    const filtrosEmoji = []
-
-    for (const filtro of filtros) {
-      if (filtro.startsWith('[')) {
-        filtrosEmoji.push(filtro)
-      } else {
-        filtrosTexto.push(filtro)
-      }
-    }
-
-    let cadena = '[0:v]'
-
-    if (filtrosTexto.length) {
-      cadena += filtrosTexto.join(',')
-    }
+    const cadenas = []
 
     let etiquetaActual = 'base'
 
+    // Dibujar todos los textos sobre el video blanco
     if (filtrosTexto.length) {
-      cadena += '[base]'
+      cadenas.push(
+        `[0:v]${filtrosTexto.join(',')}[base]`
+      )
+    } else {
+      cadenas.push('[0:v]null[base]')
     }
 
-    let numeroOverlay = 0
+    // Añadir emojis uno por uno sobre el resultado anterior
+    for (let i = 0; i < filtrosEmoji.length; i++) {
+      const emoji = filtrosEmoji[i]
 
-    for (const filtro of filtrosEmoji) {
-      const siguiente = `resultado${numeroOverlay}`
+      const etiquetaEmoji = `emoji${emoji.entrada}`
+      const siguiente = `resultado${i}`
 
-      cadena += ';' + filtro.replace(
-        /\[video(\d+)\]/g,
-        (_, numero) => `[${numero === '0' ? etiquetaActual : `video${numero}`}]`
+      cadenas.push(
+        `[${emoji.entrada}:v]` +
+        `scale=${emoji.tamanoEmoji}:${emoji.tamanoEmoji},` +
+        `format=rgba[${etiquetaEmoji}]`
+      )
+
+      cadenas.push(
+        `[${etiquetaActual}][${etiquetaEmoji}]` +
+        `overlay=${emoji.x}:${emoji.y}:` +
+        `eof_action=pass:` +
+        `enable='gte(t,${emoji.inicio})*lt(t,${emoji.fin})'` +
+        `[${siguiente}]`
       )
 
       etiquetaActual = siguiente
-      numeroOverlay++
     }
 
-    // Sin overlays, usar el video base
-    if (!filtrosEmoji.length) {
-      if (!filtrosTexto.length) {
-        cadena += 'null[final]'
-      } else {
-        cadena += ''
-      }
-    }
+    const filterComplex = cadenas.join(';')
 
     await runFFmpeg([
       ...argumentos,
       '-filter_complex',
-      cadena,
+      filterComplex,
       '-map',
-      filtrosEmoji.length
-        ? `[video${indiceEmoji - 1}]`
-        : filtrosTexto.length
-          ? '[base]'
-          : '[final]',
+      `[${etiquetaActual}]`,
       '-an',
       '-t', String(escenas.length * DURACION),
       '-c:v', 'libx264',
@@ -573,6 +535,7 @@ async function crearAnimacion(textos) {
     }).catch(() => {})
   }
 }
+
 
 // ======================================================
 // GET /textoanimado?texto=
