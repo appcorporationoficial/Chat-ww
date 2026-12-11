@@ -461,9 +461,9 @@ async function crearAnimacion(textos) {
             )
 
             filtros.push(
-              `[${entrada}:v]scale=${tamanoEmoji}:${tamanoEmoji}:` +
-              `format=rgba[emoji${entrada}]`
-            )
+  `[${entrada}:v]scale=${tamanoEmoji}:${tamanoEmoji},` +
+  `format=rgba[emoji${entrada}]`
+)
 
             filtros.push(
               `[${filtros.length ? 'video' + (entrada - 1) : '0:v'}]` +
