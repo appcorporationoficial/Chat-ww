@@ -371,7 +371,7 @@ async function crearAnimacion(textos) {
       const ajustado = adaptarTexto(escenas[i])
 
       const inicio = i * DURACION
-const fin = (i + 1) * DURACION
+      const fin = inicio + DURACION
 
       const inicioY = (HEIGHT - ajustado.altoTotal) / 2
 
@@ -518,7 +518,6 @@ const fin = (i + 1) * DURACION
       `[${etiquetaActual}]`,
       '-an',
       '-t', String(escenas.length * DURACION),
-      '-frames:v', String(escenas.length * DURACION * FPS),
       '-c:v', 'libx264',
       '-preset', 'ultrafast',
       '-crf', '23',
@@ -588,4 +587,4 @@ router.get(/.*/, async (req, res) => {
 
 module.exports = router
 
-    
+  
