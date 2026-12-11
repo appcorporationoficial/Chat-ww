@@ -229,11 +229,11 @@ async function crearAnimacion(textos) {
     '/system/fonts/Roboto-Regular.ttf'
   ]
 
-  const font = fonts.find(f => fsSync.existsSync(f))
+  const font = FONT_PATH
 
-  if (!font) {
-    throw new Error('No se encontró una fuente compatible.')
-  }
+if (!fsSync.existsSync(font)) {
+  throw new Error('No se encontró tabarrapro.ttf junto a animado.js')
+}
 
   const dir = await fs.mkdtemp(
     path.join(os.tmpdir(), 'chucho-animado-')
