@@ -1,5 +1,5 @@
 const stickerRouter = require('./sticker/converter')
-const animadoRouter = require('./sticker/animado')
+const animadoRouter = require('./sticker/animadov2')
 
 const WebSocket = require("ws");
 const express = require("express");
