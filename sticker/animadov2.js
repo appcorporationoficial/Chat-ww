@@ -13,6 +13,8 @@ const WIDTH = 720
 const HEIGHT = 720
 const FPS = 30
 
+const FONT_PATH = path.join(__dirname, 'TabarraPro.ttf') 
+
 // ======================================================
 // CONFIGURACIÓN DEL TEXTO
 // ======================================================
