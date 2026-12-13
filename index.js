@@ -21,7 +21,11 @@ app.use(cors()); // Permite que HTML externo pueda usar la API
 app.use(express.json());
 app.use(express.static("public")); // Si quieres servir chat.html desde Replit 
 app.use('/sticker', stickerRouter)
-app.use('/textoanimado', animadoRouter)
+app.use('/textoanimado', animadoRouter) 
+
+const combinar = require('./combinar')
+
+app.use('/combinar', combinar)
 
 // ----------------------
 // 🔹 Crear WebSockets sin asignar path al constructor
