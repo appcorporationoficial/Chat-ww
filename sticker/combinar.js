@@ -165,11 +165,11 @@ async function combinarEmojis(emojis) {
       const siguiente = `resultado${i}`
 
       filtros.push(
-        `[${entrada}:v]` +
-        `scale=${posicion.size}:${posicion.size}:` +
-        `force_original_aspect_ratio=contain,` +
-        `format=rgba[${etiquetaEmoji}]`
-      )
+  `[${entrada}:v]` +
+  `scale=${posicion.size}:${posicion.size}:` +
+  `force_original_aspect_ratio=decrease,` +
+  `format=rgba[${etiquetaEmoji}]`
+)
 
       filtros.push(
         `[${etiquetaActual}][${etiquetaEmoji}]` +
