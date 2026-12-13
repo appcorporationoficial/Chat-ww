@@ -153,8 +153,11 @@ async function combinarEmojis(emojis) {
       argumentos.push('-i', emoji.archivo)
     }
 
-    const filtros = []
-    let etiquetaActual = 'base'
+    const filtros = [
+  '[0:v]format=rgba[base]'
+]
+
+let etiquetaActual = 'base'
 
     // Superponer los emojis
     for (let i = 0; i < emojis.length; i++) {
