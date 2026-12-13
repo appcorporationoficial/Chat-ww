@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const cors = require("cors"); 
 const http = require("http"); 
+const combinar = require('./sticker/combinar') 
 
 // Importar pchat.js
 const { initPrivate } = require("./privateChat"); 
@@ -22,8 +23,6 @@ app.use(express.json());
 app.use(express.static("public")); // Si quieres servir chat.html desde Replit 
 app.use('/sticker', stickerRouter)
 app.use('/textoanimado', animadoRouter) 
-
-const combinar = require('./combinar')
 
 app.use('/combinar', combinar)
 
