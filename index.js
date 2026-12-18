@@ -1,5 +1,6 @@
 const stickerRouter = require('./sticker/converter')
 const animadoRouter = require('./sticker/animadov3')
+const stickeraudio = require('./sticker/stickeraudio')
 
 const WebSocket = require("ws");
 const express = require("express");
@@ -25,6 +26,7 @@ app.use('/sticker', stickerRouter)
 app.use('/textoanimado', animadoRouter) 
 
 app.use('/combinar', combinar)
+app.use('/stickeraudio', stickeraudio) 
 
 // ----------------------
 // 🔹 Crear WebSockets sin asignar path al constructor
